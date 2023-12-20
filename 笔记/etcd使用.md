@@ -107,6 +107,8 @@
 
 > 存储引擎是按key有序排列的：
 >
+> 例如，下面三个key，etcd并不知道它是目录，只知道他们是字符串，但是因为etcd的key有序存储的特性，所以相同前缀的key会排列在一起	
+>
 > - /config/database
 > - /feature-flags/verbost-logging
 > - /feature-flags/redesign
@@ -179,5 +181,10 @@ etcdctl del "/cron/jobs/job1"
 
 # 范围查询
 etcdctl get "/cron/jobs/" --prefix
+
+
+# watch
+
+etcdctl watch "cron/jobs/" --prefix
 ```
 

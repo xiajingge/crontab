@@ -2,7 +2,11 @@ module gitee.com/taotao_today/crontab
 
 go 1.19
 
-require github.com/gorhill/cronexpr v0.0.0-20180427100037-88b0669f7d75
+require (
+	github.com/gorhill/cronexpr v0.0.0-20180427100037-88b0669f7d75
+	go.etcd.io/etcd v2.3.8+incompatible
+	go.etcd.io/etcd/client/v3 v3.5.11
+)
 
 require (
 	github.com/coreos/etcd v2.3.8+incompatible // indirect
@@ -12,7 +16,6 @@ require (
 	github.com/golang/protobuf v1.5.3 // indirect
 	go.etcd.io/etcd/api/v3 v3.5.11 // indirect
 	go.etcd.io/etcd/client/pkg/v3 v3.5.11 // indirect
-	go.etcd.io/etcd/client/v3 v3.5.11 // indirect
 	go.uber.org/atomic v1.7.0 // indirect
 	go.uber.org/multierr v1.6.0 // indirect
 	go.uber.org/zap v1.17.0 // indirect

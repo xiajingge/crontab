@@ -185,6 +185,6 @@ etcdctl get "/cron/jobs/" --prefix
 
 # watch
 
-etcdctl watch "cron/jobs/" --prefix
+etcdctl watch "cron/jobs"
 ```
 

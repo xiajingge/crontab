@@ -16,7 +16,7 @@
 
 ```json
 {
-	name: "today",
+    name: "today",
     age: 26,
     status: "A",
     group: [ "news", "sports" ]
@@ -31,23 +31,23 @@
 
 **用法示例：选择database**
 
-- 列举数据库：show databases
-- 选择数据库：use my_db
+- 列举数据库：`show databases;`
+- 选择数据库：`use my_db;`
 - 结论：数据库无须创建，只是一个命名空间
 
 
 
 **用法示例：创建collection**
 
-- 列举数据表: show collection
-- 建立数据表: db.createCollection(“my_collection”)
+- 列举数据表: `show collection;`
+- 建立数据表: `db.createCollection(“my_collection”)`
 - 结论：数据表schema free, 无需定义字段
 
 
 
 **用法示例：插入document**
 
-- db.mycollection.insertOne({uid: 1000, name: “today”, likes:[“game”, “football”]})
+- `db.mycollection.insertOne({uid: 1000, name: “today”, likes:[“game”, “football”]})`
 - 结论：
   - 任意嵌套层级的BSON(二进制的Json)
   - 文档ID(_id)是自动生成的，通常无需自己指定
@@ -56,7 +56,7 @@
 
 **用法示例：查询document**
 
-- db.my_collection.find({likes:“football”, name:{$in:[“today”, “djt”]}}).sort({uid:1})
+- `db.my_collection.find({likes:“football”, name:{$in:[“today”, “djt”]}}).sort({uid:1})`
 - 结论：
   - 可以基于任意BSON层级过滤
   - 支持的功能与MySQL相当
@@ -65,7 +65,7 @@
 
 **用法示例：更新document**
 
-- db.my_collection.updateMany({likes:“football”, $set:{name:“today”}})
+- `db.my_collection.updateMany({likes:“football”, $set:{name:“today”}})`
 - 结论：
   - 第一个参数是过滤条件
   - 第二个参数是更新操作
@@ -74,14 +74,14 @@
 
 **用法示例：删除document**
 
-- db.my_collection.deleteMany({name: “today”})
+- `db.my_collection.deleteMany({name: “today”})`
 - 参数是过滤条件
 
 
 
 **用法示例：创建索引index**
 
-- db.my_collection.createIndex({uid: 1, name: -1})
+- `db.my_collection.createIndex({uid: 1, name: -1})`
 - 上面建立的索引是联合索引
 - 可以指定建立索引时的正反顺序
 

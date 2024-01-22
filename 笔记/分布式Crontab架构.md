@@ -81,3 +81,155 @@
 - E：最终一致，经过一段时间后，系统能够达到一致性
 
   > 通过离线脚本扫描，异步消息队列同步等，最终把数据搞成一致就可以了
+
+
+
+
+
+## 七、Crontab 整体架构
+
+![1704768598489](images/1704768598489.png)
+
+### 架构思路
+
+- 利用etcd同步全量任务列表到所有worker节点
+- 每个worker独立调度全量任务，无需与master产生直接RPC
+- 各个worker利用分布式锁抢占，解决并发调度相同的任务的问题
+
+
+
+## 八、Master功能点与实现思路
+
+### Master功能
+
+- 任务管理HTTP接口：新建、修改、查看、删除任务
+- 任务日志HTTP接口：查看任务执行历史日志
+- 任务控制HTPP接口：提供强制结束任务的接口
+- 实现web管理界面：前后端分离
+
+
+
+### Master内部架构
+
+<img src="images/1704769128303.png" alt="1704769128303" style="zoom:67%;" />
+
+> 所有的任务名都向ETCD下 /cron/jobs 中读和写
+
+<img src="images/1704769238754.png" alt="1704769238754" style="zoom:67%;" />
+
+> Master只会读MongoDB，不会写MongoDB
+
+<img src="images/1704769316145.png" alt="1704769316145" style="zoom:67%;" />
+
+> Master杀死任务只是做一个通知，将被杀死的任务写入到etcd中
+
+
+
+### 任务管理
+
+**Etcd结构：**
+
+```
+/cron/jobs/任务名 -> {
+	name,      // 任务名
+	command,   // shell命令
+	cronExpr   // cron表达式
+}
+```
+
+- 保存到etcd的任务，会被实时同步到所有worker
+
+
+
+### 任务日志
+
+**MongoDB结构：**
+
+```json
+{
+	jobName,     // 任务名
+    command,     // shell命令
+    err,         // 执行报错
+    output,      // 执行输出
+    startTime,   // 开始时间
+    endTime      // 结束时间
+}
+```
+
+- 请求MongoDB，按任务名查看最近的执行日志
+
+
+
+### 任务控制
+
+**Etcd结构：**
+
+```
+/cron/killer/任务名 -> ""
+```
+
+- worker 监听 /cron/killer/ 目录下put修改操作
+- master将要结束的任务名put在 /cron/killer/目录下，触发worker立即结束shell任务
+
+
+
+## 九、worker功能点与实现思路
+
+### worker功能
+
+- 任务同步：监听etcd中/cron/jobs/目录变化
+- 任务调度：基于cron表达式计算，触发过期任务
+- 任务执行：过期任务会交给协程池，协程池并发执行多任务，基于etcd分布式锁抢占
+- 日志保存：捕获任务执行输出，保存到MongoDB
+
+
+
+### worker内部架构
+
+**worker执行任务：**
+
+- 任务发生变化后，worker监听到etcd中/cron/jobs/目录的变化
+- worker将任务变化通过channel投递给cron调度协程
+- cron调度协程基于cron表达式进行任务调度，超时的任务就会交给协程去执行，每个到期任务会提供一个协程
+- 整个集群中有多个worker节点，每个worker节点都可能会同时调度到同一个任务，所以我们需要先去抢锁，抢到锁了才能拿到执行任务
+- worker到etcd中/cron/locK目录下去抢锁，抢到了worker执行任务，并且将任务的执行结果返回给cron调度协程
+- cron调度协程再将任务情况整理发送给日志协程，由日志协程将记录写到MongoDB中
+
+**worker终止任务：**
+
+- worker监听协程监听etcd得到/cron/killer/目录的变化
+- 目录变化后监听协程将变化内容通知给cron调度协程，由调度协程进行处理
+
+![1704770982747](images/1704770982747.png)
+
+
+
+### 监听协程
+
+- 利用watch API，监听/cron/jobs和/cron/killer目标的变化
+- 将变化事件通过channel推送给调度协程，更新内存中的任务信息
+
+
+
+### 调度协程
+
+- 监听任务变更event，更新内存中维护的任务列表
+- 检查任务cron表达式，扫描到期任务，交给执行协程运行
+- 监听任务控制event，强制中断正在执行中的子进程
+- 监听任务执行result，更新内存中任务状态，投递执行日志
+
+
+
+### 执行协程
+
+- 在etcd中抢占分布式乐观锁：到etcd中创建/cron/lock/任务名 
+- 抢占成功通过Command类执行shell任务
+- 捕获Command输出并等待子进程结束，将执行结果投递给调度协程
+
+
+
+### 日志协程
+
+- 监听调度发来的执行日志，放入一个batch中（批量插入）
+- 对新batch启动定时器，超时未满自动提交
+- 若batch被放满，那么立即提交，并取消自动提交定时器

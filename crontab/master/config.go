@@ -13,6 +13,7 @@ type Config struct {
 	APIWriteTimeout int      `json:"api_write_timeout"`
 	EtcdEndPoint    []string `json:"etcd_end_point"`
 	EtcdDialTimeout int      `json:"etcd_dial_timeout"`
+	WebRoot         string   `json:"web_root"`
 }
 
 func InitConfig(filePath string) (err error) {

@@ -12,5 +12,8 @@
   "etcd_end_point": ["10.0.0.11:2379"],
 
   "etcd的连接超时时间": "单位是毫秒",
-  "etcd_dial_timeout": 5000
+  "etcd_dial_timeout": 5000,
+
+  "web页面根目录": "静态页面，前后端分离开发,生产环境配置绝对路径",
+  "web_root": "crontab/webroot"
 }

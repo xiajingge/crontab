@@ -184,7 +184,6 @@ etcdctl get "/cron/jobs/" --prefix
 
 
 # watch
-
-etcdctl watch "cron/jobs"
+etcdctl watch "/cron/kill/"  --prefix
 ```
 

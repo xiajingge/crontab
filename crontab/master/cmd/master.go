@@ -22,6 +22,10 @@ func initEnv() {
 	runtime.GOMAXPROCS(runtime.NumCPU())
 }
 
+// 1. 搭建go项目框架、配置文件、命令行参数、线程配置
+// 2. 给web后端提供http API, 用于管理job
+// 3. 写一个web后端的前端页面, 实现前后端分离开发
+
 func main() {
 	initEnv()
 	initArgs()

@@ -252,7 +252,7 @@
                 dataType: 'json',
                 data: {name: jobName},
                 success: function (resp) {
-                    if (resp.errno != 0) {
+                    if (resp.code != 0) {
                         return
                     }
                     // 遍历日志
@@ -313,7 +313,7 @@
                 url: '/job/list',
                 dataType: 'json',
                 success: function (resp) {
-                    if (resp.errno != 0) {  // 服务端出错了
+                    if (resp.code != 0) {  // 服务端出错了
                         return
                     }
                     // 任务数组
@@ -338,7 +338,6 @@
                 }
             })
         }
-
         rebuildJobList()
     })
 </script>

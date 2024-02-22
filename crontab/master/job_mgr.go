@@ -15,6 +15,7 @@ type JobMgr struct {
 	client *clientv3.Client
 	kv     clientv3.KV
 	lease  clientv3.Lease
+	watch  clientv3.Watcher
 }
 
 var G_jobMgr *JobMgr
@@ -32,6 +33,7 @@ func InitJobMgr() (err error) {
 		client: cli,
 		kv:     clientv3.NewKV(cli),
 		lease:  clientv3.NewLease(cli),
+		watch:  clientv3.NewWatcher(cli),
 	}
 	return
 }

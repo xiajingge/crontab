@@ -138,6 +138,7 @@
 ```
 
 - 保存到etcd的任务，会被实时同步到所有worker
+- worker实际上只是在监听etcd的变化
 
 
 
@@ -192,7 +193,7 @@
 - worker将任务变化通过channel投递给cron调度协程
 - cron调度协程基于cron表达式进行任务调度，超时的任务就会交给协程去执行，每个到期任务会提供一个协程
 - 整个集群中有多个worker节点，每个worker节点都可能会同时调度到同一个任务，所以我们需要先去抢锁，抢到锁了才能拿到执行任务
-- worker到etcd中/cron/locK目录下去抢锁，抢到了worker执行任务，并且将任务的执行结果返回给cron调度协程
+- worker到etcd中/cron/lock目录下去抢锁，抢到了worker执行任务，并且将任务的执行结果返回给cron调度协程
 - cron调度协程再将任务情况整理发送给日志协程，由日志协程将记录写到MongoDB中
 
 **worker终止任务：**

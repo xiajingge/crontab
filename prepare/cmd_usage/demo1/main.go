@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os/exec"
+	"sort"
 )
 
 func main() {
@@ -11,7 +12,7 @@ func main() {
 		cmd *exec.Cmd
 		err error
 	)
-
+	sort.Ints()
 	// 加 context 的表示这个操作是耗时的，可以设置取消
 	// exec.CommandContext()
 

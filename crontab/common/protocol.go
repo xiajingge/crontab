@@ -3,9 +3,11 @@ package common
 import (
 	"context"
 	"encoding/json"
-	"github.com/gorhill/cronexpr"
+	"fmt"
 	"strings"
 	"time"
+
+	"github.com/gorhill/cronexpr"
 )
 
 // Job 定时任务
@@ -99,6 +101,7 @@ func BuildJobSchedulePlan(job *Job) (jobSchedulePlan *JobSchedulePlan, err error
 
 	// 解析JOB的cron表达式
 	if expr, err = cronexpr.Parse(job.CronExpr); err != nil {
+		fmt.Println("crontab 表达式解析错误，检查表达式的格式是否正确")
 		return
 	}
 
@@ -115,7 +118,7 @@ func BuildJobSchedulePlan(job *Job) (jobSchedulePlan *JobSchedulePlan, err error
 func BuildJobExecuteInfo(jobSchedulePlan *JobSchedulePlan) (jobExecuteInfo *JobExecuteInfo) {
 	jobExecuteInfo = &JobExecuteInfo{
 		Job:      jobSchedulePlan.Job,
-		PlanTime: jobSchedulePlan.NextTime, // 计算调度时间
+		PlanTime: jobSchedulePlan.NextTime, // 理论调度时间
 		RealTime: time.Now(),               // 真实调度时间
 	}
 	jobExecuteInfo.CancelCtx, jobExecuteInfo.CancelFunc = context.WithCancel(context.TODO())

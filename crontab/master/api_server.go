@@ -175,6 +175,7 @@ func InitApiServer() (err error) {
 		Handler:      mux,
 	}
 
+	// 初始化单例对象
 	G_ApiServer = &ApiServer{httpServer: httpServer}
 
 	// 启动服务端

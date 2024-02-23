@@ -3,16 +3,17 @@ package main
 import (
 	"flag"
 	"fmt"
-	"gitee.com/taotao_today/crontab/crontab/worker"
 	"runtime"
 	"time"
+
+	"gitee.com/taotao_today/crontab/crontab/worker"
 )
 
 // 配置文件
 var confFile string
 
 func initArgs() {
-	flag.StringVar(&confFile, "config", "crontab/master/cmd/master.json", "指定master配置文件")
+	flag.StringVar(&confFile, "config", "crontab/worker/cmd/worker.json", "指定master配置文件")
 	flag.Parse()
 }
 
@@ -35,6 +36,11 @@ func main() {
 		goto ERR
 	}
 
+	// 启动调度器
+	worker.InitScheduler()
+
+	// 初始化执行器
+	worker.InitExecutor()
 	// 初始化任务管理器
 	err = worker.InitJobMgr()
 	if err != nil {

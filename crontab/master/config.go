@@ -5,6 +5,7 @@ import (
 	"os"
 )
 
+// G_config 单例配置对象
 var G_config *Config
 
 type Config struct {
@@ -16,6 +17,7 @@ type Config struct {
 	WebRoot         string   `json:"web_root"`
 }
 
+// InitConfig 加载配置
 func InitConfig(filePath string) (err error) {
 	var config Config
 	bytes, err := os.ReadFile(filePath)

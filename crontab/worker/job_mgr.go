@@ -2,10 +2,10 @@ package worker
 
 import (
 	"context"
-	"fmt"
+	"time"
+
 	"gitee.com/taotao_today/crontab/crontab/common"
 	"go.etcd.io/etcd/api/v3/mvccpb"
-	"time"
 
 	clientv3 "go.etcd.io/etcd/client/v3"
 )
@@ -20,6 +20,7 @@ type JobMgr struct {
 
 var G_jobMgr *JobMgr
 
+// InitJobMgr 连接ETCD
 func InitJobMgr() (err error) {
 	cli, err := clientv3.New(clientv3.Config{
 		Endpoints:   G_config.EtcdEndPoint,
@@ -35,12 +36,15 @@ func InitJobMgr() (err error) {
 		lease:   clientv3.NewLease(cli),
 		watcher: clientv3.NewWatcher(cli),
 	}
+
+	// 启动任务监听
+	err = G_jobMgr.WatchJobs()
 	return
 }
 
 // WatchJobs 监听任务变化
 func (m *JobMgr) WatchJobs() (err error) {
-	// 1. 获取/cron/jobs/目录下的所有job，并获知当前集群的version
+	// 1. 获取当前/cron/jobs/目录下的所有job，并获知当前集群的version(用于后续监听)
 	getResp, err := m.client.Get(context.TODO(), common.JOB_SAVE_DIR, clientv3.WithPrefix())
 	if err != nil {
 		return
@@ -48,10 +52,9 @@ func (m *JobMgr) WatchJobs() (err error) {
 	for _, kv := range getResp.Kvs {
 		job, err := common.UnpackJob(kv.Value)
 		if err == nil {
-			// todo: 将这个job同步给schedule
+			// todo: 将这个job同步给schedule(调度协程)
 			jobEvent := common.BuildJobEvent(common.JOB_EVENT_SAVE, job)
-			fmt.Println(jobEvent)
-			//G_scheduler.PushJobEvent(jobEvent)
+			G_scheduler.PushJobEvent(jobEvent)
 		}
 	}
 
@@ -62,18 +65,21 @@ func (m *JobMgr) WatchJobs() (err error) {
 		watchStartRevision := getResp.Header.Revision + 1
 		// 监听/cron/jobs/目录的后续变化
 		watchChan := m.watcher.Watch(context.TODO(), common.JOB_SAVE_DIR, clientv3.WithRev(watchStartRevision), clientv3.WithPrefix())
-		// 处理监听时间
+		// 处理监听事件
 		for watchResp := range watchChan {
 			for _, watchEvent := range watchResp.Events {
 				switch watchEvent.Type {
 				case mvccpb.PUT: // 任务保存事件
+					// 反序列化Job，推送给调度协程
 					job, err := common.UnpackJob(watchEvent.Kv.Value)
 					if err != nil {
+						// 非法字符串
 						continue
 					}
 					// 构建一个更新Event
 					jobEvent = common.BuildJobEvent(common.JOB_EVENT_SAVE, job)
 				case mvccpb.DELETE: // 任务被删除了
+					// 推送一个删除事件给调度协程
 					// Delete /cron/jobs/job1
 					jobName := common.ExtractJobName(string(watchEvent.Kv.Key))
 
@@ -83,8 +89,7 @@ func (m *JobMgr) WatchJobs() (err error) {
 					jobEvent = common.BuildJobEvent(common.JOB_EVENT_DELETE, job)
 				}
 				// 变化推给scheduler
-				//G_scheduler.PushJobEvent(jobEvent)
-				fmt.Println(jobEvent)
+				G_scheduler.PushJobEvent(jobEvent)
 			}
 
 		}

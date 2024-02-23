@@ -22,7 +22,7 @@ var G_jobMgr *JobMgr
 
 func InitJobMgr() (err error) {
 	cli, err := clientv3.New(clientv3.Config{
-		Endpoints:   G_config.EtcdEndPoint,
+		Endpoints:   G_config.EtcdEndPoints,
 		DialTimeout: time.Duration(G_config.EtcdDialTimeout) * time.Millisecond,
 	})
 	if err != nil {

@@ -13,6 +13,8 @@ import (
 var confFile string
 
 func initArgs() {
+	// master -config crontab/master/cmd/master.json
+	// master -h
 	flag.StringVar(&confFile, "config", "crontab/master/cmd/master.json", "指定master配置文件")
 	flag.Parse()
 }
@@ -27,7 +29,9 @@ func initEnv() {
 // 3. 写一个web后端的前端页面, 实现前后端分离开发
 
 func main() {
+	// 初始化线程
 	initEnv()
+	// 命令行参数设置，用于配置配置文件路径，默认是: crontab/master/cmd/master.json
 	initArgs()
 	err := master.InitConfig(confFile)
 	if err != nil {
@@ -48,7 +52,6 @@ func main() {
 	for {
 		time.Sleep(time.Second)
 	}
-	return
 	// 异常退出
 ERR:
 	fmt.Println(err)

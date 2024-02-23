@@ -3,9 +3,11 @@ package common
 import (
 	"context"
 	"encoding/json"
-	"github.com/gorhill/cronexpr"
+	"fmt"
 	"strings"
 	"time"
+
+	"github.com/gorhill/cronexpr"
 )
 
 // Job 定时任务
@@ -53,6 +55,33 @@ type Response struct {
 	Data interface{} `json:"data"`
 }
 
+// JobLog 任务执行日志
+type JobLog struct {
+	JobName      string `json:"jobName" bson:"jobName"`           // 任务名字
+	Command      string `json:"command" bson:"command"`           // 脚本命令
+	Err          string `json:"err" bson:"err"`                   // 错误原因
+	Output       string `json:"output" bson:"output"`             // 脚本输出
+	PlanTime     int64  `json:"planTime" bson:"planTime"`         // 计划开始时间
+	ScheduleTime int64  `json:"scheduleTime" bson:"scheduleTime"` // 实际调度时间
+	StartTime    int64  `json:"startTime" bson:"startTime"`       // 任务执行开始时间
+	EndTime      int64  `json:"endTime" bson:"endTime"`           // 任务执行结束时间
+}
+
+// LogBatch 日志批次: 用于合并日志，提高网络传输效率
+type LogBatch struct {
+	Logs []interface{}
+}
+
+// JobLogFilter 任务日志过滤条件
+type JobLogFilter struct {
+	JobName string `bson:"jobName"`
+}
+
+// SortLogByStartTime 任务日志排序规则
+type SortLogByStartTime struct {
+	SortOrder int `bson:"startTime"` // {startTime: -1}
+}
+
 func BuildResp(code int, msg string, data interface{}) (resp []byte, err error) {
 	response := Response{
 		Code: code,
@@ -83,6 +112,11 @@ func ExtractKillerName(killerKey string) string {
 	return strings.TrimPrefix(killerKey, JOB_KILLER_DIR)
 }
 
+// ExtractWorkerIP 提取worker的IP
+func ExtractWorkerIP(regKey string) string {
+	return strings.TrimPrefix(regKey, JOB_WORKER_DIR)
+}
+
 // BuildJobEvent 任务变化事件有2种：1）更新任务 2）删除任务
 func BuildJobEvent(eventType int, job *Job) (jobEvent *JobEvent) {
 	return &JobEvent{
@@ -99,6 +133,7 @@ func BuildJobSchedulePlan(job *Job) (jobSchedulePlan *JobSchedulePlan, err error
 
 	// 解析JOB的cron表达式
 	if expr, err = cronexpr.Parse(job.CronExpr); err != nil {
+		fmt.Println("crontab 表达式解析错误，检查表达式的格式是否正确")
 		return
 	}
 
@@ -115,7 +150,7 @@ func BuildJobSchedulePlan(job *Job) (jobSchedulePlan *JobSchedulePlan, err error
 func BuildJobExecuteInfo(jobSchedulePlan *JobSchedulePlan) (jobExecuteInfo *JobExecuteInfo) {
 	jobExecuteInfo = &JobExecuteInfo{
 		Job:      jobSchedulePlan.Job,
-		PlanTime: jobSchedulePlan.NextTime, // 计算调度时间
+		PlanTime: jobSchedulePlan.NextTime, // 理论调度时间
 		RealTime: time.Now(),               // 真实调度时间
 	}
 	jobExecuteInfo.CancelCtx, jobExecuteInfo.CancelFunc = context.WithCancel(context.TODO())

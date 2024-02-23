@@ -8,7 +8,7 @@ import (
 var G_config *Config
 
 type Config struct {
-	EtcdEndPoint          []string `json:"etcd_end_point"`
+	EtcdEndPoints         []string `json:"etcd_end_points"`
 	EtcdDialTimeout       int      `json:"etcd_dial_timeout"`
 	MongodbUri            string   `json:"mongodb_uri"`
 	MongodbConnectTimeout int      `json:"mongodb_connect_timeout"`

@@ -49,10 +49,8 @@ func (workerMgr *WorkerMgr) ListWorkers() (workerArr []string, err error) {
 	var (
 		getResp *clientv3.GetResponse
 	)
-
 	// 初始化数组
 	workerArr = make([]string, 0)
-
 	// 获取目录下所有Kv
 	if getResp, err = workerMgr.kv.Get(context.TODO(), common.JOB_WORKER_DIR, clientv3.WithPrefix()); err != nil {
 		return
